@@ -1052,7 +1052,9 @@
           inspectChildrenInsideDataCdb: true,
           nestedDetailsSummaryParentClasses: [
             'DesignBlocks--Accordion',
-            'DesignBlocks--TextAlternative'
+            'DesignBlocks--TextAlternative',
+            'DesignBlocks--ClickReveal',
+            'click-reveal-item'
           ],
           nativeChildClassesWithInlineStyles: [
             'cdbData',
@@ -1104,8 +1106,9 @@
           allowMediaDimensionStylesOn: ['img', 'iframe', 'video']
         },
         nonRceStructuralContainersHighSuspicion: [
-          'section', 'header', 'article', 'aside', 'footer', 'details', 'summary', 'figure', 'figcaption', 'nav', 'main'
+          'section', 'header', 'article', 'aside', 'footer', 'figure', 'figcaption', 'nav', 'main'
         ],
+        detailsSummaryRequireInlineStyle: true,
         mediumSuspicionCopyPasteRules: {
           attributes: ['data-contrast', 'data-ccp-props', 'data-olk-copy-source'],
           cssProperties: ['font-family', 'line-height', 'mso-'],
@@ -1562,16 +1565,20 @@
             return;
           }
 
-          // Rule: <details> / <summary> nested inside DesignBlocks--Accordion or DesignBlocks--TextAlternative
+          // Rule: <details> / <summary> nested inside DesignBlocks--Accordion, DesignBlocks--TextAlternative, or ClickReveal
+          // OR if detailsSummaryRequireInlineStyle is enabled and the tag has no inline style attribute
           if (tag === 'details' || tag === 'summary') {
             const parentClasses =
               (activeConfig.designBlocksRules &&
                 activeConfig.designBlocksRules.nestedDetailsSummaryParentClasses) ||
               [];
-            const isInsideAccordionOrTextAlt = parentClasses.some((cls) =>
+            const isInsideWhitelistedBlock = parentClasses.some((cls) =>
               Boolean(el.closest('.' + cls))
             );
-            if (isInsideAccordionOrTextAlt) {
+            if (isInsideWhitelistedBlock) {
+              return;
+            }
+            if (activeConfig.detailsSummaryRequireInlineStyle !== false && !el.hasAttribute('style')) {
               return;
             }
           }
