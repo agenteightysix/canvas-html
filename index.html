@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canvas HTML exporter</title>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp developer/academic readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- JSZip for 100% client-side .imscc / .zip extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    /* ==========================================================================
+       Design Tokens & Adaptive OS Theme Variables (Light & Dark Mode)
+       ========================================================================== */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-dropzone: #f8fafc;
+      --bg-dropzone-hover: #eff6ff;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #00467f;
+      --accent-hover: #003561;
+      --accent-soft: #e0f2fe;
+      --accent-text: #0369a1;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-text: #065f46;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --warning-text: #92400e;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px -2px rgba(15, 23, 42, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Automatic OS Dark Mode */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-page: #0b1120;
+        --bg-card: #111827;
+        --bg-subtle: #1e293b;
+        --bg-dropzone: #0f172a;
+        --bg-dropzone-hover: #172554;
+        --border-color: #1f2937;
+        --border-strong: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-hover: #7dd3fc;
+        --accent-soft: rgba(56, 189, 248, 0.14);
+        --accent-text: #7dd3fc;
+        --success-bg: rgba(16, 185, 129, 0.12);
+        --success-border: rgba(16, 185, 129, 0.3);
+        --success-text: #6ee7b7;
+        --warning-bg: rgba(245, 158, 11, 0.12);
+        --warning-border: rgba(245, 158, 11, 0.3);
+        --warning-text: #fcd34d;
+        --danger-bg: rgba(239, 68, 68, 0.12);
+        --danger-border: rgba(239, 68, 68, 0.3);
+        --danger-text: #fca5a5;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    /* Manual Dark Mode Override */
+    :root[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --bg-dropzone: #0f172a;
+      --bg-dropzone-hover: #172554;
+      --border-color: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-text: #7dd3fc;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --success-border: rgba(16, 185, 129, 0.3);
+      --success-text: #6ee7b7;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --warning-border: rgba(245, 158, 11, 0.3);
+      --warning-text: #fcd34d;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.3);
+      --danger-text: #fca5a5;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ==========================================================================
+       Base & Layout
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    /* ==========================================================================
+       Header & Theme Switcher
+       ========================================================================== */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0.15rem 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .gem-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    :root[data-theme="dark"] .gem-link-btn {
+      color: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .gem-link-btn {
+        color: #0f172a;
+      }
+    }
+
+    .gem-link-btn:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.375rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       Cards & Instructions Grid
+       ========================================================================== */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0 0 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 720px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step-item {
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .step-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    :root[data-theme="dark"] .step-number {
+      color: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .step-number {
+        color: #0f172a;
+      }
+    }
+
+    .step-item h3 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin: 0 0 0.35rem;
+    }
+
+    .step-item p {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .step-action {
+      margin-top: auto;
+      padding-top: 0.85rem;
+    }
+
+    .btn-go-gem {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    :root[data-theme="dark"] .btn-go-gem {
+      color: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .btn-go-gem {
+        color: #0f172a;
+      }
+    }
+
+    .btn-go-gem:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       Options, Dropzone, Alerts, Stats & Primary Buttons
+       ========================================================================== */
+    .hidden {
+      display: none !important;
+    }
+
+    .options-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .checkbox-hint {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 0.8125rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-dropzone);
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone:focus-visible,
+    .dropzone.drag-over {
+      border-color: var(--accent);
+      background-color: var(--bg-dropzone-hover);
+      outline: none;
+    }
+
+    .dropzone-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1rem;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropzone-heading {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin: 0 0 0.4rem;
+    }
+
+    .dropzone-subtext {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin: 0 auto 1.25rem;
+      max-width: 480px;
+    }
+
+    .browse-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent);
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+    }
+
+    :root[data-theme="dark"] .browse-btn {
+      color: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .browse-btn {
+        color: #0f172a;
+      }
+    }
+
+    .dropzone:hover .browse-btn {
+      background-color: var(--accent-hover);
+    }
+
+    .alert-box {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .alert-error {
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .alert-warning {
+      background-color: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.875rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 720px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.875rem 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .download-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    :root[data-theme="dark"] .btn-primary {
+      color: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .btn-primary {
+        color: #0f172a;
+      }
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.15rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .status-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--border-strong);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      margin-bottom: 1.25rem;
+    }
+
+    .preview-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .preview-box {
+      width: 100%;
+      max-height: 240px;
+      overflow: auto;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-bottom: 1.5rem;
+    }
+
+    .manifest-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .search-input {
+      padding: 0.45rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      min-width: 240px;
+    }
+
+    .file-list {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      max-height: 300px;
+      overflow-y: auto;
+      background-color: var(--bg-card);
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.8125rem;
+    }
+
+    .file-row:last-child {
+      border-bottom: none;
+    }
+
+    .file-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .file-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-path {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-type {
+      flex-shrink: 0;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border-strong);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 0.75rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header with OS Theme Indicator / Toggle -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="16" y2="17"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Canvas HTML exporter</h1>
+          <p>Strip heavy media &amp; merge Canvas course pages into audit-ready HTML bundles</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="privacy-badge" title="Files are unpacked directly in your browser's memory and never uploaded anywhere">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          100% Local Browser Processing
+        </span>
+        <button type="button" id="themeToggleBtn" class="theme-toggle" aria-label="Switch colour theme">
+          <span id="themeIcon">🌓</span>
+          <span id="themeLabel">Theme: System</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Instructions Card -->
+    <section class="card" aria-labelledby="instructions-heading">
+      <h2 id="instructions-heading" class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        How to Use This Tool
+      </h2>
+      <div class="steps-grid">
+        <div class="step-item">
+          <div class="step-number">1</div>
+          <h3>Export from Canvas</h3>
+          <p>In your Canvas course, go to <strong>Settings &rarr; Export Course Content</strong>, select <strong>Course</strong>, and download the <code>.imscc</code> package.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-number">2</div>
+          <h3>Drop Package Below</h3>
+          <p>Drag your <code>.imscc</code> (or <code>.zip</code>) file into the box below. Heavy <code>web_resources</code> media is automatically stripped while preserving page titles, filenames, and live Canvas URLs.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-number">3</div>
+          <h3>Analyse in Gemini Gem</h3>
+          <p>Download the collated <code>.html</code> bundle, open the auditor Gem below, and upload the bundle to scan for custom HTML and inline CSS.</p>
+          <div class="step-action">
+            <a
+              href="https://gemini.google.com/gem/1vERu84OLwohFmL51vM3D6-b8ovnzwNoQ?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-go-gem"
+              title="Open the Canvas HTML Auditor Gemini Gem in a new tab"
+            >
+              <span>Go to Gem</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upload & Options Card -->
+    <section class="card" aria-label="Upload course export">
+      <div class="options-bar">
+        <label class="checkbox-label">
+          <input type="checkbox" id="optWiki" checked />
+          <span>Include Canvas Pages <span class="checkbox-hint">(<code>wiki_content/*.html</code>)</span></span>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="optAssignments" checked />
+          <span>Include Assignments <span class="checkbox-hint">(assignment folders)</span></span>
+        </label>
+        <label class="checkbox-label" title="Splits huge courses into ~350 KB chunks so Gemini never hits context or output limits">
+          <input type="checkbox" id="optAutoSplit" />
+          <span>Auto-split large bundles <span class="checkbox-hint">(~350 KB max per file)</span></span>
+        </label>
+      </div>
+
+      <!-- Hidden native file input -->
+      <input type="file" id="fileInput" accept=".imscc,.zip,application/zip,application/x-zip-compressed" class="hidden" />
+
+      <!-- Large Interactive Dropzone -->
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload Canvas .imscc or .zip file. Drag and drop or press Enter to browse.">
+        <div id="dropzoneIdle">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p class="dropzone-heading">Drag &amp; drop your Canvas <code>.imscc</code> file here</p>
+          <p class="dropzone-subtext">Supports large course exports (100 MB+). All media assets are ignored locally in your browser.</p>
+          <span class="browse-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Choose .imscc / .zip File
+          </span>
+        </div>
+
+        <div id="dropzoneLoading" class="hidden" aria-live="polite">
+          <div class="spinner"></div>
+          <p class="dropzone-heading" id="loadingStatus">Unpacking archive...</p>
+          <p class="dropzone-subtext">Extracting HTML pages and stripping media bloat</p>
+        </div>
+      </div>
+
+      <div id="feedbackBox" class="alert-box hidden" role="alert"></div>
+    </section>
+
+    <!-- Results Card (Shown after successful extraction) -->
+    <section id="resultsCard" class="card hidden" aria-labelledby="results-heading">
+      <h2 id="results-heading" class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        Collation Complete
+      </h2>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Original Archive</div>
+          <div class="stat-value" id="statOrigSize">0 MB</div>
+          <div class="stat-sub" id="statOrigName">course.imscc</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Collated HTML Size</div>
+          <div class="stat-value" id="statNewSize">0 KB</div>
+          <div class="stat-sub" id="statSaved">99% bloat removed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Canvas Pages</div>
+          <div class="stat-value" id="statWikiCount">0</div>
+          <div class="stat-sub">From wiki_content/</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Assignments</div>
+          <div class="stat-value" id="statAssignCount">0</div>
+          <div class="stat-sub">From assignment folders</div>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner" role="status"></div>
+
+      <div class="download-actions" id="downloadButtons"></div>
+
+      <div class="preview-header">
+        <strong style="font-size: 0.875rem;">Live Collated Output Preview</strong>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Showing first 4,000 characters of bundle</span>
+      </div>
+      <pre id="collatedPreview" class="preview-box"></pre>
+
+      <div class="manifest-header">
+        <strong style="font-size: 0.875rem;">Included HTML Files (<span id="manifestCount">0</span>)</strong>
+        <input type="search" id="searchManifest" class="search-input" placeholder="Filter by title, filename, or URL..." aria-label="Filter included files" />
+      </div>
+      <div class="file-list" id="fileList"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. Theme Switcher (Follows OS by default, allows manual override)
+         ======================================================================== */
+      const rootEl = document.documentElement;
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const themeIcon = document.getElementById('themeIcon');
+      const themeLabel = document.getElementById('themeLabel');
+      const themeModes = ['system', 'light', 'dark'];
+      let currentThemeIndex = 0;
+
+      function applyTheme(mode) {
+        if (mode === 'system') {
+          rootEl.removeAttribute('data-theme');
+          themeIcon.textContent = '🌓';
+          themeLabel.textContent = 'Theme: System';
+        } else if (mode === 'light') {
+          rootEl.setAttribute('data-theme', 'light');
+          themeIcon.textContent = '☀️';
+          themeLabel.textContent = 'Theme: Light';
+        } else {
+          rootEl.setAttribute('data-theme', 'dark');
+          themeIcon.textContent = '🌙';
+          themeLabel.textContent = 'Theme: Dark';
+        }
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        currentThemeIndex = (currentThemeIndex + 1) % themeModes.length;
+        applyTheme(themeModes[currentThemeIndex]);
+      });
+
+      /* ========================================================================
+         2. DOM Elements & State
+         ======================================================================== */
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      const dropzoneIdle = document.getElementById('dropzoneIdle');
+      const dropzoneLoading = document.getElementById('dropzoneLoading');
+      const loadingStatus = document.getElementById('loadingStatus');
+      const feedbackBox = document.getElementById('feedbackBox');
+      const resultsCard = document.getElementById('resultsCard');
+      const downloadButtons = document.getElementById('downloadButtons');
+      const statusBanner = document.getElementById('statusBanner');
+      const collatedPreview = document.getElementById('collatedPreview');
+      const fileListEl = document.getElementById('fileList');
+      const searchManifest = document.getElementById('searchManifest');
+
+      const optWiki = document.getElementById('optWiki');
+      const optAssignments = document.getElementById('optAssignments');
+      const optAutoSplit = document.getElementById('optAutoSplit');
+
+      let extractedRecords = [];
+      let lastUploadedFile = null;
+      let courseContextInfo = { domain: '', courseId: '' };
+
+      // Re-collate dynamically if the user toggles Auto-split after uploading
+      optAutoSplit.addEventListener('change', () => {
+        if (lastUploadedFile && extractedRecords.length > 0) {
+          buildAndRenderResults(lastUploadedFile, extractedRecords, courseContextInfo);
+        }
+      });
+
+      /* ========================================================================
+         3. Dropzone & File Input Interactions
+         ======================================================================== */
+      dropzone.addEventListener('click', () => fileInput.click());
+
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('drag-over');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('drag-over');
+        });
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          processArchiveFile(files[0]);
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          processArchiveFile(e.target.files[0]);
+          // Reset input so re-selecting the same file works
+          e.target.value = '';
+        }
+      });
+
+      /* ========================================================================
+         4. UI Feedback & Formatting Helpers
+         ======================================================================== */
+      function setLoading(isLoading, message) {
+        if (isLoading) {
+          dropzoneIdle.classList.add('hidden');
+          dropzoneLoading.classList.remove('hidden');
+          if (message) loadingStatus.textContent = message;
+        } else {
+          dropzoneLoading.classList.add('hidden');
+          dropzoneIdle.classList.remove('hidden');
+        }
+      }
+
+      function showError(msg) {
+        feedbackBox.textContent = msg;
+        feedbackBox.className = 'alert-box alert-error';
+      }
+
+      function showWarning(msg) {
+        feedbackBox.textContent = msg;
+        feedbackBox.className = 'alert-box alert-warning';
+      }
+
+      function hideFeedback() {
+        feedbackBox.className = 'alert-box hidden';
+        feedbackBox.textContent = '';
+      }
+
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+
+      function extractTitleFromHtml(htmlString, fallbackFilename) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(htmlString, 'text/html');
+          const titleEl = doc.querySelector('title');
+          if (titleEl && titleEl.textContent.trim()) {
+            return titleEl.textContent.trim().replace(/\|/g, '-');
+          }
+        } catch (e) {
+          // Ignore parse errors and fall back to filename
+        }
+        return fallbackFilename.replace(/\.html?$/i, '');
+      }
+
+      function sanitizeBaseName(filename) {
+        return filename.replace(/\.(imscc|zip)$/i, '').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
+      }
+
+      async function extractCourseContext(zip) {
+        let contextEntry = zip.file('course_settings/context.xml');
+        if (!contextEntry) {
+          zip.forEach((relativePath, entry) => {
+            if (!entry.dir && relativePath.toLowerCase().endsWith('context.xml') && !contextEntry) {
+              contextEntry = entry;
+            }
+          });
+        }
+
+        if (!contextEntry) {
+          return { domain: '', courseId: '' };
+        }
+
+        try {
+          const xmlText = await contextEntry.async('string');
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+          const domainNode = xmlDoc.querySelector('canvas_domain');
+          const courseIdNode = xmlDoc.querySelector('course_id');
+          const rootNode = xmlDoc.documentElement;
+
+          const domain = domainNode ? domainNode.textContent.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '') : '';
+          const courseId = courseIdNode
+            ? courseIdNode.textContent.trim()
+            : (rootNode && rootNode.getAttribute('course_id') ? rootNode.getAttribute('course_id').trim() : '');
+
+          return { domain, courseId };
+        } catch (err) {
+          console.warn('Could not parse context.xml:', err);
+          return { domain: '', courseId: '' };
+        }
+      }
+
+      /* ========================================================================
+         5. Core IMSCC / ZIP Unpacking & HTML Collation Logic
+         ======================================================================== */
+      async function processArchiveFile(file) {
+        hideFeedback();
+        resultsCard.classList.add('hidden');
+
+        if (!optWiki.checked && !optAssignments.checked) {
+          showError('Please select at least one content type (Canvas Pages or Assignments) before uploading.');
+          return;
+        }
+
+        const lowerName = file.name.toLowerCase();
+        if (!lowerName.endsWith('.imscc') && !lowerName.endsWith('.zip')) {
+          showError('Invalid file format. Please upload a Canvas .imscc or .zip course export file.');
+          return;
+        }
+
+        setLoading(true, `Reading ${file.name} (${formatBytes(file.size)})...`);
+
+        try {
+          const zip = await JSZip.loadAsync(file);
+          courseContextInfo = await extractCourseContext(zip);
+          lastUploadedFile = file;
+
+          const candidateEntries = [];
+
+          zip.forEach((relativePath, zipEntry) => {
+            if (zipEntry.dir) return;
+
+            const normalizedPath = relativePath.replace(/^\/+/, '');
+            const lowerPath = normalizedPath.toLowerCase();
+
+            // Skip heavy media and non-page/assignment directories
+            if (
+              lowerPath.startsWith('web_resources/') ||
+              lowerPath.startsWith('non_cc_assessments/') ||
+              lowerPath.startsWith('course_settings/')
+            ) {
+              return;
+            }
+
+            if (!lowerPath.endsWith('.html') && !lowerPath.endsWith('.htm')) {
+              return;
+            }
+
+            // Classify Canvas Pages vs Assignments
+            const isCanvasPage = lowerPath.startsWith('wiki_content/');
+            // Canvas assignment HTML files reside inside root-level alphanumeric ID folders (e.g., g1a2b3c4.../assignment.html)
+            const pathParts = normalizedPath.split('/');
+            const isAssignment =
+              !isCanvasPage &&
+              pathParts.length === 2 &&
+              /^g[a-f0-9]{16,}$/i.test(pathParts[0]);
+
+            if (isCanvasPage && optWiki.checked) {
+              candidateEntries.push({ type: 'Canvas Page', path: normalizedPath, entry: zipEntry });
+            } else if (isAssignment && optAssignments.checked) {
+              candidateEntries.push({ type: 'Assignment', path: normalizedPath, entry: zipEntry });
+            }
+          });
+
+          if (candidateEntries.length === 0) {
+            setLoading(false);
+            showWarning('No matching Canvas Page or Assignment HTML files were found inside this archive.');
+            return;
+          }
+
+          // Sort alphabetically by path for deterministic output
+          candidateEntries.sort((a, b) => a.path.localeCompare(b.path));
+
+          setLoading(true, `Extracting ${candidateEntries.length} HTML files...`);
+
+          extractedRecords = [];
+          for (const item of candidateEntries) {
+            const rawHtml = await item.entry.async('string');
+            const filename = item.path.split('/').pop();
+            const pageSlug = filename.replace(/\.html?$/i, '');
+            const title = extractTitleFromHtml(rawHtml, filename);
+
+            let pageUrl = 'N/A';
+            if (item.type === 'Canvas Page' && courseContextInfo.domain && courseContextInfo.courseId) {
+              pageUrl = `https://${courseContextInfo.domain}/courses/${courseContextInfo.courseId}/pages/${pageSlug}`;
+            }
+
+            // Wrap with non-invasive comment delimiters so the Gemini Auditor can attribute every finding
+            const wrappedBlock =
+              `<!-- === AUDIT_FILE_START | Filename: ${filename} | Title: ${title} | URL: ${pageUrl} === -->\n` +
+              rawHtml.trim() +
+              `\n<!-- === AUDIT_FILE_END | Filename: ${filename} === -->\n\n`;
+
+            extractedRecords.push({
+              type: item.type,
+              path: item.path,
+              filename: filename,
+              title: title,
+              url: pageUrl,
+              wrappedHtml: wrappedBlock,
+              byteLength: new TextEncoder().encode(wrappedBlock).length
+            });
+          }
+
+          buildAndRenderResults(file, extractedRecords, courseContextInfo);
+        } catch (err) {
+          console.error('IMSCC processing error:', err);
+          showError('Failed to read archive. Ensure the file is a valid, uncorrupted .imscc or .zip export.');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      /* ========================================================================
+         6. Chunking, Download Triggers & UI Rendering
+         ======================================================================== */
+      function buildAndRenderResults(originalFile, records, contextInfo) {
+        const CHUNK_LIMIT_BYTES = 350 * 1024; // ~350 KB per bundle part
+        const shouldSplit = optAutoSplit.checked;
+        const baseName = sanitizeBaseName(originalFile.name);
+
+        const chunks = [];
+        let currentChunkContent = '';
+        let currentChunkSize = 0;
+
+        const headerBanner =
+          `<!-- Canvas IMSCC Collated Audit Bundle | Source: ${originalFile.name} | Total Files: ${records.length} -->\n` +
+          `<meta name="audit-bundle" content="canvas-imscc-collator" />\n\n`;
+
+        for (const rec of records) {
+          if (shouldSplit && currentChunkSize > 0 && currentChunkSize + rec.byteLength > CHUNK_LIMIT_BYTES) {
+            chunks.push(headerBanner + currentChunkContent);
+            currentChunkContent = '';
+            currentChunkSize = 0;
+          }
+          currentChunkContent += rec.wrappedHtml;
+          currentChunkSize += rec.byteLength;
+        }
+
+        if (currentChunkContent.length > 0) {
+          chunks.push(headerBanner + currentChunkContent);
+        }
+
+        const totalCollatedBytes = chunks.reduce((sum, c) => sum + new TextEncoder().encode(c).length, 0);
+        const canvasPageCount = records.filter((r) => r.type === 'Canvas Page').length;
+        const assignCount = records.filter((r) => r.type === 'Assignment').length;
+
+        // Populate Stats
+        document.getElementById('statOrigSize').textContent = formatBytes(originalFile.size);
+        document.getElementById('statOrigName').textContent = originalFile.name;
+        document.getElementById('statNewSize').textContent = formatBytes(totalCollatedBytes);
+
+        const savedPct = originalFile.size > 0
+          ? Math.max(0, Math.round((1 - totalCollatedBytes / originalFile.size) * 100))
+          : 0;
+        document.getElementById('statSaved').textContent = `${savedPct}% media bloat stripped`;
+        document.getElementById('statWikiCount').textContent = canvasPageCount;
+        document.getElementById('statAssignCount').textContent = assignCount;
+
+        // Populate Status Banner
+        if (contextInfo && contextInfo.domain && contextInfo.courseId) {
+          statusBanner.textContent = `Resolved Canvas domain (${contextInfo.domain}) and Course ID (${contextInfo.courseId}) from context.xml — live page URLs embedded.`;
+        } else {
+          statusBanner.textContent = 'Collated bundle ready. (Note: course_settings/context.xml was not found, so page URLs defaulted to N/A.)';
+        }
+
+        // Populate Live Output Preview
+        const fullPreviewStr = chunks[0] || '';
+        collatedPreview.textContent =
+          fullPreviewStr.length > 4000
+            ? fullPreviewStr.slice(0, 4000) + '\n\n... [Preview truncated — download bundle for complete HTML] ...'
+            : fullPreviewStr;
+
+        // Render Download Buttons
+        downloadButtons.innerHTML = '';
+        chunks.forEach((chunkStr, idx) => {
+          const partSuffix = chunks.length > 1 ? `-part-${idx + 1}-of-${chunks.length}` : '';
+          const outFilename = `${baseName}-audit-bundle${partSuffix}.html`;
+          const chunkSizeLabel = formatBytes(new TextEncoder().encode(chunkStr).length);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-primary';
+          btn.innerHTML = `
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download ${chunks.length > 1 ? `Part ${idx + 1}/${chunks.length}` : 'Collated HTML'} (${chunkSizeLabel})
+          `;
+          btn.addEventListener('click', () => triggerDownload(chunkStr, outFilename));
+          downloadButtons.appendChild(btn);
+        });
+
+        // Add Clear Button
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'btn-secondary';
+        resetBtn.textContent = 'Clear Results';
+        resetBtn.addEventListener('click', () => {
+          resultsCard.classList.add('hidden');
+          extractedRecords = [];
+          lastUploadedFile = null;
+          searchManifest.value = '';
+        });
+        downloadButtons.appendChild(resetBtn);
+
+        // Render Manifest List
+        searchManifest.value = '';
+        renderManifestList(records);
+        resultsCard.classList.remove('hidden');
+      }
+
+      function renderManifestList(records) {
+        document.getElementById('manifestCount').textContent = records.length;
+        fileListEl.innerHTML = '';
+
+        if (records.length === 0) {
+          fileListEl.innerHTML = '<div class="file-row"><span style="color: var(--text-muted);">No matching files found.</span></div>';
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (const rec of records) {
+          const row = document.createElement('div');
+          row.className = 'file-row';
+
+          const meta = document.createElement('div');
+          meta.className = 'file-meta';
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'file-title';
+          titleSpan.textContent = rec.title;
+
+          const pathSpan = document.createElement('span');
+          pathSpan.className = 'file-path';
+          pathSpan.textContent = rec.url !== 'N/A'
+            ? `${rec.path} (${formatBytes(rec.byteLength)}) • ${rec.url}`
+            : `${rec.path} (${formatBytes(rec.byteLength)})`;
+
+          meta.appendChild(titleSpan);
+          meta.appendChild(pathSpan);
+
+          const badge = document.createElement('span');
+          badge.className = 'badge-type';
+          badge.textContent = rec.type;
+
+          row.appendChild(meta);
+          row.appendChild(badge);
+          fragment.appendChild(row);
+        }
+
+        fileListEl.appendChild(fragment);
+      }
+
+      searchManifest.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) {
+          renderManifestList(extractedRecords);
+          return;
+        }
+        const filtered = extractedRecords.filter(
+          (r) =>
+            r.title.toLowerCase().includes(q) ||
+            r.path.toLowerCase().includes(q) ||
+            r.url.toLowerCase().includes(q)
+        );
+        renderManifestList(filtered);
+      });
+
+      function triggerDownload(content, filename) {
+        const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    })();
+  </script>
+</body>
+</html>
