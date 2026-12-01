@@ -13,6 +13,7 @@
     "DesignBlocks--Panel",
     "DesignBlocks--Accordion",
     "DesignBlocks--TextAlternative",
+    "panel-heading",
     "CDB--Glossary",
     "accordion-body"
   ],
