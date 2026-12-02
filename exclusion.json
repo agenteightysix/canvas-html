@@ -31,8 +31,7 @@
     "CDB--Glossary",
     "accordion-body",
     "text-response-reset",
-    "multi-choice-reset",
-    ""
+    "multi-choice-reset"
   ],
   "designBlocksRules": {
     "whitelistDataCdbHostElement": true,
@@ -113,7 +112,9 @@
       "font-style",
       "list-style-type",
       "color",
-      "background-color"
+      "background-color",
+      "padding left",
+      "text-decoration"
     ],
     "allowFontSizeInPt": true,
     "allowRceIndentPaddingLeft40px": true,
@@ -152,7 +153,9 @@
     "cssProperties": [
       "font-family",
       "line-height",
-      "mso-"
+      "mso-",
+      "margin",
+      "padding"
     ],
     "msoClassPrefixes": [
       "Mso"
