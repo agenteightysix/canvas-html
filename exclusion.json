@@ -1,8 +1,22 @@
 {
   "version": "1.0.0",
   "description": "Canvas HTML Checker Exclusions & Traffic-Light Classification Dictionary",
-  "ignoreTagsCompletely": ["script", "style", "meta", "link", "title", "head", "html", "body", "video"],
-  "ignoreAttributes": ["data-ignore-a11y-check"],
+  "ignoreTagsCompletely": [
+    "script",
+    "style",
+    "meta",
+    "link",
+    "title",
+    "head",
+    "html",
+    "body"
+  ],
+  "ignoreAttributes": [
+    "data-ignore-a11y-check"
+  ],
+  "ignoreTitles": [
+    "embedded content"
+  ],
   "whitelistedClasses": [
     "attribution",
     "data-phpally-ignore",
@@ -13,9 +27,6 @@
     "DesignBlocks--Panel",
     "DesignBlocks--Accordion",
     "DesignBlocks--TextAlternative",
-    "panel-heading",
-    "text-response-reset",
-    "multi-choice-reset",
     "CDB--Glossary",
     "accordion-body"
   ],
@@ -24,7 +35,9 @@
     "inspectChildrenInsideDataCdb": true,
     "nestedDetailsSummaryParentClasses": [
       "DesignBlocks--Accordion",
-      "DesignBlocks--TextAlternative"
+      "DesignBlocks--TextAlternative",
+      "DesignBlocks--ClickReveal",
+      "click-reveal-item"
     ],
     "nativeChildClassesWithInlineStyles": [
       "cdbData",
@@ -52,13 +65,47 @@
   },
   "nativeRceBaseline": {
     "standardSemanticTags": [
-      "p", "div", "span", "h1", "h2", "h3", "h4", "h5", "h6",
-      "ul", "ol", "li", "strong", "b", "em", "i", "u", "s", "sub", "sup",
-      "a", "img", "hr", "br", "blockquote", "pre", "code",
-      "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col"
+      "p",
+      "div",
+      "span",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "ul",
+      "ol",
+      "li",
+      "strong",
+      "b",
+      "em",
+      "i",
+      "u",
+      "s",
+      "sub",
+      "sup",
+      "a",
+      "img",
+      "hr",
+      "br",
+      "blockquote",
+      "pre",
+      "code",
+      "table",
+      "thead",
+      "tbody",
+      "tfoot",
+      "tr",
+      "th",
+      "td",
+      "caption",
+      "colgroup",
+      "col"
     ],
     "allowedInlineCssProperties": [
       "text-align",
+      "font-size",
       "list-style-type",
       "color",
       "background-color"
@@ -73,19 +120,46 @@
       "border-color",
       "vertical-align"
     ],
-    "allowMediaDimensionStylesOn": ["img", "iframe", "video"]
+    "allowMediaDimensionStylesOn": [
+      "img",
+      "iframe",
+      "video"
+    ]
   },
   "nonRceStructuralContainersHighSuspicion": [
-    "section", "header", "article", "aside", "footer", "details", "summary", "figure", "figcaption", "nav", "main"
+    "section",
+    "header",
+    "article",
+    "aside",
+    "footer",
+    "figure",
+    "figcaption",
+    "nav",
+    "main"
   ],
+  "detailsSummaryRequireInlineStyle": true,
   "mediumSuspicionCopyPasteRules": {
-    "attributes": ["data-contrast", "data-ccp-props", "data-olk-copy-source"],
-    "cssProperties": ["font-family", "line-height", "mso-"],
-    "msoClassPrefixes": ["Mso"]
+    "attributes": [
+      "data-contrast",
+      "data-ccp-props",
+      "data-olk-copy-source"
+    ],
+    "cssProperties": [
+      "font-family",
+      "line-height",
+      "mso-"
+    ],
+    "msoClassPrefixes": [
+      "Mso"
+    ]
   },
   "lowSuspicionLtiEmbedRules": {
-    "tags": ["iframe"],
-    "knownLtiClasses": ["lti-embed"],
+    "tags": [
+      "iframe"
+    ],
+    "knownLtiClasses": [
+      "lti-embed"
+    ],
     "knownExternalHosts": [
       "youtube.com",
       "youtube-nocookie.com",

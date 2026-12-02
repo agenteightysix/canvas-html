@@ -1034,6 +1034,7 @@
         description: 'Canvas HTML Checker Exclusions & Traffic-Light Classification Dictionary',
         ignoreTagsCompletely: ['script', 'style', 'meta', 'link', 'title', 'head', 'html', 'body'],
         ignoreAttributes: ['data-ignore-a11y-check'],
+        ignoreTitles: ['embedded content'],
         whitelistedClasses: [
           'attribution',
           'data-phpally-ignore',
@@ -1089,6 +1090,7 @@
           ],
           allowedInlineCssProperties: [
             'text-align',
+            'font-size',
             'list-style-type',
             'color',
             'background-color'
@@ -1549,6 +1551,12 @@
 
         allElements.forEach((el) => {
           const tag = el.tagName.toLowerCase();
+
+          // Rule: Ignore tags matching whitelisted title attributes (e.g. title="embedded content")
+          const titleAttr = (el.getAttribute('title') || '').trim().toLowerCase();
+          if (titleAttr && (activeConfig.ignoreTitles || []).some((t) => t.toLowerCase() === titleAttr)) {
+            return;
+          }
 
           // Rule: Whitelisted classes (attribution, phpally-ignore, splide, DesignBlocks--Panel, etc.)
           if (elementHasWhitelistedClass(el, activeConfig.whitelistedClasses || [])) {
