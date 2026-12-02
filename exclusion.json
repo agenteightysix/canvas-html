@@ -29,7 +29,10 @@
     "DesignBlocks--Accordion",
     "DesignBlocks--TextAlternative",
     "CDB--Glossary",
-    "accordion-body"
+    "accordion-body",
+    "text-response-reset",
+    "multi-choice-reset",
+    ""
   ],
   "designBlocksRules": {
     "whitelistDataCdbHostElement": true,
@@ -107,6 +110,7 @@
     "allowedInlineCssProperties": [
       "text-align",
       "font-size",
+      "font-style",
       "list-style-type",
       "color",
       "background-color"
