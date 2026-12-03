@@ -1135,6 +1135,33 @@
 
       let activeConfig = JSON.parse(JSON.stringify(DEFAULT_EXCLUSIONS_CONFIG));
 
+      async function loadExternalExclusionsJson(showFeedback = false) {
+        try {
+          // Cache-busting query ensures latest exclusions.json is fetched on GitHub Pages
+          const response = await fetch(`./exclusions.json?v=${Date.now()}`, { cache: 'no-store' });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const externalConfig = await response.json();
+          activeConfig = externalConfig;
+          jsonEditor.value = JSON.stringify(activeConfig, null, 2);
+          if (showFeedback) {
+            showJsonMessage('Reloaded latest rules from ./exclusions.json.', false);
+          }
+          if (parsedPagesCache.length > 0 && lastArchiveMeta) {
+            runAuditOnCachedPages();
+          }
+        } catch (err) {
+          // Falls back silently to built-in DEFAULT_EXCLUSIONS_CONFIG when opened via file:// or if exclusions.json is absent
+          if (showFeedback) {
+            showJsonMessage(
+              'Could not fetch ./exclusions.json (if running locally via file://, use "Load JSON File" or host on GitHub Pages). Using built-in rules.',
+              true
+            );
+          }
+        }
+      }
+
       /* ========================================================================
          2. Theme Switcher (Follows OS by default, allows manual override)
          ======================================================================== */
@@ -1196,9 +1223,9 @@
       let lastArchiveMeta = null;
       let currentFindings = [];
       let currentTierFilter = 'ALL';
-
-      // Populate JSON editor with formatted default dictionary
+      // Populate JSON editor with formatted default dictionary, then attempt live fetch of ./exclusions.json
       jsonEditor.value = JSON.stringify(activeConfig, null, 2);
+      loadExternalExclusionsJson(false);
 
       /* ========================================================================
          4. JSON Dictionary UI Handlers
@@ -1228,10 +1255,7 @@
       resetJsonBtn.addEventListener('click', () => {
         activeConfig = JSON.parse(JSON.stringify(DEFAULT_EXCLUSIONS_CONFIG));
         jsonEditor.value = JSON.stringify(activeConfig, null, 2);
-        showJsonMessage('Reset to default Canvas HTML Checker exclusions.', false);
-        if (parsedPagesCache.length > 0 && lastArchiveMeta) {
-          runAuditOnCachedPages();
-        }
+        loadExternalExclusionsJson(true);
       });
 
       downloadJsonBtn.addEventListener('click', () => {
