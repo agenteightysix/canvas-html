@@ -1038,9 +1038,9 @@
          1. Default Exclusions & Classification JSON Dictionary
          ======================================================================== */
       const DEFAULT_EXCLUSIONS_CONFIG = {
-        version: '1.0.0',
+        version: '1.0.4',
         description: 'Canvas HTML Checker Exclusions & Traffic-Light Classification Dictionary',
-        ignoreTagsCompletely: ['script', 'style', 'meta', 'link', 'title', 'head', 'html', 'body'],
+        ignoreTagsCompletely: ['script', 'style', 'meta', 'link', 'title', 'head', 'html', 'body', 'video'],
         ignoreAttributes: ['data-ignore-a11y-check'],
         ignoreTitles: ['embedded content'],
         whitelistedClasses: [
@@ -1054,7 +1054,9 @@
           'DesignBlocks--Accordion',
           'DesignBlocks--TextAlternative',
           'CDB--Glossary',
-          'accordion-body'
+          'accordion-body',
+          'text-response-reset',
+          'multi-choice-reset'
         ],
         designBlocksRules: {
           whitelistDataCdbHostElement: true,
@@ -1127,7 +1129,7 @@
         detailsSummaryRequireInlineStyle: true,
         mediumSuspicionCopyPasteRules: {
           attributes: ['data-contrast', 'data-ccp-props', 'data-olk-copy-source'],
-          cssProperties: ['font-family', 'line-height', 'mso-'],
+          cssProperties: ['font-family', 'line-height', 'mso-', 'margin', 'padding'],
           msoClassPrefixes: ['Mso']
         },
         lowSuspicionLtiEmbedRules: {
@@ -1537,7 +1539,7 @@
         if (!el || !el.classList || el.classList.length === 0) return false;
         for (const cls of el.classList) {
           for (const pattern of classListArray) {
-            if (cls === pattern || cls.includes(pattern)) {
+            if (cls === pattern) {
               return true;
             }
           }
@@ -1633,7 +1635,58 @@
           const styleDecls = parseInlineStyles(rawStyle);
           const hasInlineStyle = styleDecls.length > 0;
 
+          const rce = activeConfig.nativeRceBaseline || {};
+          const dbNativeChildClasses =
+            (activeConfig.designBlocksRules &&
+              activeConfig.designBlocksRules.nativeChildClassesWithInlineStyles) ||
+            [];
+          const isDbNativeChild = elementHasWhitelistedClass(el, dbNativeChildClasses);
+
+          // Pre-compute non-RCE inline styles (ignoring native RCE baseline & 40px padding-left indents)
+          const allowedDecls = (rce.allowedInlineCssDeclarations || []).map((d) =>
+            d.toLowerCase().replace(/\s+/g, ' ').trim()
+          );
+          const indentStep = Number(
+            rce.allowRceIndentPaddingLeftMultiplesOfPx || (rce.allowRceIndentPaddingLeft40px ? 40 : 0)
+          );
+          const nonRceStyles =
+            hasInlineStyle && !isDbNativeChild
+              ? styleDecls.filter((decl) => {
+                  if ((rce.allowedInlineCssProperties || []).includes(decl.prop)) return false;
+                  if (allowedDecls.includes(`${decl.prop}: ${decl.val}`)) return false;
+                  if (rce.allowFontSizeInPt && decl.prop === 'font-size' && decl.val.endsWith('pt')) return false;
+                  if (indentStep > 0 && decl.prop === 'padding-left') {
+                    const pxMatch = decl.val.match(/^(\d+(?:\.\d+)?)px$/);
+                    if (pxMatch) {
+                      const pxVal = parseFloat(pxMatch[1]);
+                      if (pxVal > 0 && pxVal % indentStep === 0) return false;
+                    }
+                  }
+                  if (
+                    ['table', 'thead', 'tbody', 'tr', 'th', 'td'].includes(tag) &&
+                    (rce.allowTableRceProperties || []).includes(decl.prop)
+                  ) {
+                    return false;
+                  }
+                  if (
+                    (rce.allowMediaDimensionStylesOn || []).includes(tag) &&
+                    (decl.prop === 'width' || decl.prop === 'height')
+                  ) {
+                    return false;
+                  }
+                  if (
+                    (rce.allowMediaDisplayInlineBlockOn || []).includes(tag) &&
+                    decl.prop === 'display' &&
+                    decl.val === 'inline-block'
+                  ) {
+                    return false;
+                  }
+                  return true;
+                })
+              : [];
+
           // Check for Medium Suspicion: Word / Office Copy-Paste Artefacts
+          // (Only classify via CSS if non-RCE styles exist and aren't accompanied by High-Suspicion layout CSS like float/width/grid/flex/position)
           const cpRules = activeConfig.mediumSuspicionCopyPasteRules || {};
           const cpAttrs = cpRules.attributes || [];
           const cpCssProps = cpRules.cssProperties || [];
@@ -1660,12 +1713,17 @@
             }
           }
 
-          if (!isCopyPaste && hasInlineStyle) {
-            for (const decl of styleDecls) {
-              if (cpCssProps.some((p) => decl.prop === p || decl.prop.startsWith(p))) {
-                isCopyPaste = true;
-                copyPasteReason = `Copy-paste typography style (${decl.prop}: ${decl.val})`;
-                break;
+          if (!isCopyPaste && nonRceStyles.length > 0) {
+            const hasHighLayoutProp = nonRceStyles.some((d) =>
+              ['width', 'height', 'float', 'display', 'position', 'z-index', 'border', 'border-radius'].includes(d.prop)
+            );
+            if (!hasHighLayoutProp) {
+              for (const decl of nonRceStyles) {
+                if (cpCssProps.some((p) => decl.prop === p || decl.prop.startsWith(p))) {
+                  isCopyPaste = true;
+                  copyPasteReason = `Copy-paste / spacing style (${decl.prop}: ${decl.val})`;
+                  break;
+                }
               }
             }
           }
@@ -1684,7 +1742,6 @@
           }
 
           // Check for Low Suspicion: Standard LTI & External Tool Embeds (<iframe>)
-          const rce = activeConfig.nativeRceBaseline || {};
           if (
             rce.ignoreCanvasMediaEmbeds !== false &&
             (el.hasAttribute('data-media-type') || el.hasAttribute('data-media-id'))
@@ -1738,56 +1795,9 @@
           }
 
           // Rule: Tags WITHOUT inline CSS that only carry classes, IDs, or data-* attributes are ignored
-          if (!hasInlineStyle) {
+          if (!hasInlineStyle || isDbNativeChild) {
             return;
           }
-
-          // Filter out native Design Blocks child classes that legitimately carry inline styles
-          const dbNativeChildClasses =
-            (activeConfig.designBlocksRules &&
-              activeConfig.designBlocksRules.nativeChildClassesWithInlineStyles) ||
-            [];
-          if (elementHasWhitelistedClass(el, dbNativeChildClasses)) {
-            return;
-          }
-
-          // Filter out Native Canvas RCE baseline inline styles
-          const allowedDecls = (rce.allowedInlineCssDeclarations || []).map((d) =>
-            d.toLowerCase().replace(/\s+/g, ' ').trim()
-          );
-          const indentStep = Number(rce.allowRceIndentPaddingLeftMultiplesOfPx || (rce.allowRceIndentPaddingLeft40px ? 40 : 0));
-          const nonRceStyles = styleDecls.filter((decl) => {
-            if ((rce.allowedInlineCssProperties || []).includes(decl.prop)) return false;
-            if (allowedDecls.includes(`${decl.prop}: ${decl.val}`)) return false;
-            if (rce.allowFontSizeInPt && decl.prop === 'font-size' && decl.val.endsWith('pt')) return false;
-            if (indentStep > 0 && decl.prop === 'padding-left') {
-              const pxMatch = decl.val.match(/^(\d+(?:\.\d+)?)px$/);
-              if (pxMatch) {
-                const pxVal = parseFloat(pxMatch[1]);
-                if (pxVal > 0 && pxVal % indentStep === 0) return false;
-              }
-            }
-            if (
-              ['table', 'thead', 'tbody', 'tr', 'th', 'td'].includes(tag) &&
-              (rce.allowTableRceProperties || []).includes(decl.prop)
-            ) {
-              return false;
-            }
-            if (
-              (rce.allowMediaDimensionStylesOn || []).includes(tag) &&
-              (decl.prop === 'width' || decl.prop === 'height')
-            ) {
-              return false;
-            }
-            if (
-              (rce.allowMediaDisplayInlineBlockOn || []).includes(tag) &&
-              decl.prop === 'display' &&
-              decl.val === 'inline-block'
-            ) {
-              return false;
-            }
-            return true;
-          });
 
           // If any non-baseline inline CSS styles remain, flag as High Suspicion
           if (nonRceStyles.length > 0) {
