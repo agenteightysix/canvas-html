@@ -735,10 +735,9 @@
 
     .finding-top {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 0.5rem;
+      gap: 1rem;
       margin-bottom: 0.5rem;
     }
 
@@ -746,8 +745,17 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem 0.55rem;
       font-size: 0.8125rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .finding-top .checkbox-label {
+      flex-shrink: 0;
+      margin-left: auto;
+      padding-top: 0.15rem;
+      white-space: nowrap;
     }
 
     .finding-id {
@@ -1105,7 +1113,8 @@
             'border-color',
             'vertical-align'
           ],
-          allowMediaDimensionStylesOn: ['img', 'iframe', 'video']
+          allowMediaDimensionStylesOn: ['img', 'iframe', 'video', 'audio'],
+          allowMediaDisplayInlineBlockOn: ['audio', 'video']
         },
         nonRceStructuralContainersHighSuspicion: [
           'section', 'header', 'article', 'aside', 'footer', 'figure', 'figcaption', 'nav', 'main'
@@ -1744,6 +1753,13 @@
             if (
               (rce.allowMediaDimensionStylesOn || []).includes(tag) &&
               (decl.prop === 'width' || decl.prop === 'height')
+            ) {
+              return false;
+            }
+            if (
+              (rce.allowMediaDisplayInlineBlockOn || []).includes(tag) &&
+              decl.prop === 'display' &&
+              decl.val === 'inline-block'
             ) {
               return false;
             }

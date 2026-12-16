@@ -1,120 +1,16 @@
-{
-  "version": "1.0.2",
-  "description": "Canvas HTML Checker Exclusions & Traffic-Light Classification Dictionary",
-  "ignoreTagsCompletely": [
-    "script",
-    "style",
-    "meta",
-    "link",
-    "title",
-    "head",
-    "html",
-    "body",
-    "video"
-  ],
-  "ignoreAttributes": [
-    "data-ignore-a11y-check"
-  ],
-  "ignoreTitles": [
-    "embedded content"
-  ],
-  "whitelistedClasses": [
-    "attribution",
-    "data-phpally-ignore",
-    "phpally-ignore",
-    "splide",
-    "click-reveal-content",
-    "click-reveal-item",
-    "DesignBlocks--Panel",
-    "DesignBlocks--Accordion",
-    "DesignBlocks--TextAlternative",
-    "CDB--Glossary",
-    "accordion-body",
-    "text-response-reset",
-    "multi-choice-reset"
-  ],
-  "designBlocksRules": {
-    "whitelistDataCdbHostElement": true,
-    "inspectChildrenInsideDataCdb": true,
-    "nestedDetailsSummaryParentClasses": [
-      "DesignBlocks--Accordion",
-      "DesignBlocks--TextAlternative",
-      "DesignBlocks--ClickReveal",
-      "click-reveal-item"
-    ],
-    "nativeChildClassesWithInlineStyles": [
-      "cdbData",
-      "cgb-empty-placeholder",
-      "buttonBar",
-      "buttonBar--step",
-      "buttonBar--label",
-      "DesignBlocks--Btn",
-      "ImageCard",
-      "card",
-      "headerInner",
-      "headerTitle",
-      "headerLinks",
-      "imageOverlay--blur",
-      "cdb--icon",
-      "grid-row",
-      "cgb-col-inner",
-      "splide__track",
-      "splide__list",
-      "splide__slide",
-      "click-reveal-grid",
-      "click-reveal-content",
-      "CDB--Glossary--Settings"
-    ]
-  },
-  "nativeRceBaseline": {
+"nativeRceBaseline": {
     "standardSemanticTags": [
-      "p",
-      "div",
-      "span",
-      "h1",
-      "h2",
-      "h3",
-      "h4",
-      "h5",
-      "h6",
-      "ul",
-      "ol",
-      "li",
-      "strong",
-      "b",
-      "em",
-      "i",
-      "u",
-      "s",
-      "sub",
-      "sup",
-      "a",
-      "img",
-      "hr",
-      "br",
-      "blockquote",
-      "pre",
-      "code",
-      "table",
-      "thead",
-      "tbody",
-      "tfoot",
-      "tr",
-      "th",
-      "td",
-      "caption",
-      "colgroup",
-      "col"
+      "p", "div", "span", "h1", "h2", "h3", "h4", "h5", "h6",
+      "ul", "ol", "li", "strong", "b", "em", "i", "u", "s", "sub", "sup",
+      "a", "img", "hr", "br", "blockquote", "pre", "code",
+      "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col"
     ],
     "allowedInlineCssProperties": [
       "text-align",
       "font-size",
-      "font-style",
       "list-style-type",
       "color",
-      "background-color",
-      "padding left",
-      "text-decoration"
+      "background-color"
     ],
     "allowFontSizeInPt": true,
     "allowRceIndentPaddingLeft40px": true,
@@ -126,58 +22,6 @@
       "border-color",
       "vertical-align"
     ],
-    "allowMediaDimensionStylesOn": [
-      "img",
-      "iframe",
-      "video"
-    ]
+    "allowMediaDimensionStylesOn": ["img", "iframe", "video", "audio"],
+    "allowMediaDisplayInlineBlockOn": ["audio", "video"]
   },
-  "nonRceStructuralContainersHighSuspicion": [
-    "section",
-    "header",
-    "article",
-    "aside",
-    "footer",
-    "figure",
-    "figcaption",
-    "nav",
-    "main"
-  ],
-  "detailsSummaryRequireInlineStyle": true,
-  "mediumSuspicionCopyPasteRules": {
-    "attributes": [
-      "data-contrast",
-      "data-ccp-props",
-      "data-olk-copy-source"
-    ],
-    "cssProperties": [
-      "font-family",
-      "line-height",
-      "mso-",
-      "margin",
-      "padding"
-    ],
-    "msoClassPrefixes": [
-      "Mso"
-    ]
-  },
-  "lowSuspicionLtiEmbedRules": {
-    "tags": [
-      "iframe"
-    ],
-    "knownLtiClasses": [
-      "lti-embed"
-    ],
-    "knownExternalHosts": [
-      "youtube.com",
-      "youtube-nocookie.com",
-      "vimeo.com",
-      "panopto.",
-      "h5p.",
-      "padlet.com",
-      "forms.office.com",
-      "docs.google.com",
-      "canvas."
-    ]
-  }
-}
