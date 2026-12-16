@@ -1,5 +1,5 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Canvas HTML Checker Exclusions & Traffic-Light Classification Dictionary",
   "ignoreTagsCompletely": [
     "script",
@@ -80,8 +80,12 @@
       "color",
       "background-color"
     ],
+    "allowedInlineCssDeclarations": [
+      "text-decoration: underline",
+      "text-decoration: line-through"
+    ],
     "allowFontSizeInPt": true,
-    "allowRceIndentPaddingLeft40px": true,
+    "allowRceIndentPaddingLeftMultiplesOfPx": 40,
     "allowTableRceProperties": [
       "border-collapse",
       "width",
@@ -91,7 +95,8 @@
       "vertical-align"
     ],
     "allowMediaDimensionStylesOn": ["img", "iframe", "video", "audio"],
-    "allowMediaDisplayInlineBlockOn": ["audio", "video"]
+    "allowMediaDisplayInlineBlockOn": ["audio", "video", "iframe"],
+    "ignoreCanvasMediaEmbeds": true
   },
   "nonRceStructuralContainersHighSuspicion": [
     "section",

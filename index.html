@@ -1103,8 +1103,12 @@
             'color',
             'background-color'
           ],
+          allowedInlineCssDeclarations: [
+            'text-decoration: underline',
+            'text-decoration: line-through'
+          ],
           allowFontSizeInPt: true,
-          allowRceIndentPaddingLeft40px: true,
+          allowRceIndentPaddingLeftMultiplesOfPx: 40,
           allowTableRceProperties: [
             'border-collapse',
             'width',
@@ -1114,7 +1118,8 @@
             'vertical-align'
           ],
           allowMediaDimensionStylesOn: ['img', 'iframe', 'video', 'audio'],
-          allowMediaDisplayInlineBlockOn: ['audio', 'video']
+          allowMediaDisplayInlineBlockOn: ['audio', 'video', 'iframe'],
+          ignoreCanvasMediaEmbeds: true
         },
         nonRceStructuralContainersHighSuspicion: [
           'section', 'header', 'article', 'aside', 'footer', 'figure', 'figcaption', 'nav', 'main'
@@ -1679,6 +1684,14 @@
           }
 
           // Check for Low Suspicion: Standard LTI & External Tool Embeds (<iframe>)
+          const rce = activeConfig.nativeRceBaseline || {};
+          if (
+            rce.ignoreCanvasMediaEmbeds !== false &&
+            (el.hasAttribute('data-media-type') || el.hasAttribute('data-media-id'))
+          ) {
+            return;
+          }
+
           const ltiRules = activeConfig.lowSuspicionLtiEmbedRules || {};
           if ((ltiRules.tags || ['iframe']).includes(tag)) {
             const src = (el.getAttribute('src') || '').toLowerCase();
@@ -1739,11 +1752,21 @@
           }
 
           // Filter out Native Canvas RCE baseline inline styles
-          const rce = activeConfig.nativeRceBaseline || {};
+          const allowedDecls = (rce.allowedInlineCssDeclarations || []).map((d) =>
+            d.toLowerCase().replace(/\s+/g, ' ').trim()
+          );
+          const indentStep = Number(rce.allowRceIndentPaddingLeftMultiplesOfPx || (rce.allowRceIndentPaddingLeft40px ? 40 : 0));
           const nonRceStyles = styleDecls.filter((decl) => {
             if ((rce.allowedInlineCssProperties || []).includes(decl.prop)) return false;
+            if (allowedDecls.includes(`${decl.prop}: ${decl.val}`)) return false;
             if (rce.allowFontSizeInPt && decl.prop === 'font-size' && decl.val.endsWith('pt')) return false;
-            if (rce.allowRceIndentPaddingLeft40px && decl.prop === 'padding-left' && decl.val === '40px') return false;
+            if (indentStep > 0 && decl.prop === 'padding-left') {
+              const pxMatch = decl.val.match(/^(\d+(?:\.\d+)?)px$/);
+              if (pxMatch) {
+                const pxVal = parseFloat(pxMatch[1]);
+                if (pxVal > 0 && pxVal % indentStep === 0) return false;
+              }
+            }
             if (
               ['table', 'thead', 'tbody', 'tr', 'th', 'td'].includes(tag) &&
               (rce.allowTableRceProperties || []).includes(decl.prop)
